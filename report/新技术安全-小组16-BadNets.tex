@@ -1,0 +1,817 @@
+% !TEX program = xelatex
+\documentclass[UTF8,a4paper,zihao=-4]{ctexart}
+
+\usepackage[top=2.54cm,bottom=2.54cm,left=2.6cm,right=2.6cm]{geometry}
+\usepackage{amsmath,amssymb,graphicx,float,array,tabularx,booktabs,multirow,caption,enumitem}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,fit}
+\usepackage{fancyhdr}
+\usepackage{indentfirst}
+\usepackage{titlesec}
+\usepackage{placeins}
+\usepackage{xurl}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\setCJKfamilyfont{zhhei}[AutoFakeBold=2.0]{STHeiti}
+
+\linespread{1.35}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{2pt}
+\sloppy
+
+% 武汉大学课程论文页眉横线与页码（纯黑）
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.75pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyfoot[C]{\small\thepage}
+
+% 标题格式：纯黑规范学术排版（保留节标题后首段首行缩进）
+\titleformat{\section}{\heiti\bfseries\zihao{4}}{\thesection}{1em}{}
+\titlespacing{\section}{0pt}{13pt}{7pt}
+\titleformat{\subsection}{\heiti\bfseries\zihao{-4}}{\thesubsection}{0.8em}{}
+\titlespacing{\subsection}{0pt}{9pt}{4pt}
+
+% 紧凑规范的浮动体间距，减少页面底部留白
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+
+% 图表题注：纯黑、简洁规范
+\captionsetup{font=small,labelfont=bf,labelsep=quad,skip=4pt}
+
+% 表格行距：标准学术三线表（booktabs，纯白底黑字）
+\renewcommand{\arraystretch}{1.22}
+
+% 封面下划线填空宏
+\newcommand{\coverline}[2][3.6cm]{\underline{\makebox[#1][c]{#2}}}
+
+\begin{document}
+
+% ======================================================================
+% 封面页：1:1 还原《武汉大学课程论文》官方模板（纯黑排版）
+% ======================================================================
+\thispagestyle{fancy}
+\fancyfoot[C]{}
+\begin{center}
+    \vspace*{2.2cm}
+    {\heiti\bfseries\fontsize{26pt}{32pt}\selectfont 武汉大学课程论文}
+    \vspace*{3.0cm}
+\end{center}
+
+\begin{center}
+\renewcommand{\arraystretch}{2.1}
+\zihao{4}\heiti\bfseries
+\begin{tabular}{@{}l@{}}
+    \makebox[4em][s]{课程名称}\ \coverline[4.4cm]{新技术安全}\quad \makebox[4em][s]{授课教师}\ \coverline[3.6cm]{何新磊} \\
+    \makebox[4em][s]{专业}\ \coverline[4.4cm]{网络空间安全}\quad \makebox[4em][s]{年级}\ \coverline[3.6cm]{2026级} \\
+    \makebox[4em][s]{姓名}\ \coverline[10.75cm]{\zihao{-4}\makebox[3.45cm][c]{钟镇祺}\makebox[3.45cm][c]{王治戎}\makebox[3.45cm][c]{魏致博}} \\
+    \makebox[4em][s]{}\ \coverline[10.75cm]{\zihao{-4}\makebox[3.45cm][c]{覃勇杰}\makebox[3.45cm][c]{周永乐}\makebox[3.45cm][c]{胡子鑫}} \\
+    \makebox[4em][s]{学号}\ \coverline[10.75cm]{\zihao{5}\makebox[3.52cm][c]{2026202210066}\makebox[3.52cm][c]{2026202210063}\makebox[3.52cm][c]{2026202210084}} \\
+    \makebox[4em][s]{}\ \coverline[10.75cm]{\zihao{5}\makebox[3.52cm][c]{2026202210086}\makebox[3.52cm][c]{2026202210061}\makebox[3.52cm][c]{2026202210097}} \\
+    \makebox[4em][s]{学期}\ \coverline[2.3cm]{2026}\ —\ \coverline[2.3cm]{2027}\ 学年第\ \coverline[2.0cm]{一}\ 学期 \\
+    \makebox[4em][s]{成绩}\ \coverline[4.4cm]{}\quad 授课教师签名\ \coverline[3.05cm]{} \\
+\end{tabular}
+\end{center}
+
+\clearpage
+\fancyfoot[C]{\small\thepage}
+\setcounter{page}{2}
+
+% ======================================================================
+% 正文标题
+% ======================================================================
+\begin{center}
+    {\heiti\bfseries\zihao{3} BadNets 后门攻击的复现与实验分析}
+\end{center}
+\vspace{4pt}
+
+% ======================================================================
+% 1 引 言
+% ======================================================================
+\section{引\texorpdfstring{\quad}{ }言}
+
+深度神经网络（DNN）已在自动驾驶感知、身份认证和智能监控等对安全性要求较高的任务中得到广泛部署。由于高精度模型的训练高度依赖大规模标注数据与昂贵算力，实际应用中往往将训练过程外包给第三方平台，或直接复用公开的预训练模型开展迁移学习。然而，这种依赖外部供应链的开发模式使模型训练不再处于用户完全可控的环境中：当第三方恶意篡改训练数据或模型参数时，用户仅依据正常测试集的分类表现很难发现异常，进而给下游部署带来严重的安全隐患。
+
+针对上述威胁，Gu 等人提出的 BadNets\cite{gu2019badnets} 研究了训练期后门攻击：攻击者向训练集注入少量带有特定触发图案并被改标的投毒样本，使模型在正常输入上维持高准确率以通过常规验收，而在输入包含触发器时将其误判为指定目标类别，例如将贴有贴纸的停车标志识别为限速标志。
+
+围绕这一工作，本实验在手写数字识别、交通标志感知及迁移学习三个场景开展了复现实验：
+\begin{itemize}[leftmargin=2em, itemsep=1.5pt, topsep=3pt]
+    \item \textbf{手写数字识别}：在 MNIST 双层卷积网络上完成数字 $1$ 误判为 $5$ 的单目标实验、全类别循环映射实验及逐图配对转移统计，并测试 $1\%$ 至 $20\%$ 投毒比例、$10\times 10$ 单目标攻击矩阵以及 \texttt{Conv1} 和 \texttt{FC1} 层的激活差异。结果表明，触发器可稳定导致目标误判，四像素图案在 $1\%$ 投毒时仍达 $98.29\%$ 攻击成功率而单像素仅 $0.17\%$，且少数隐层神经元对触发器呈现明显高激活。
+    \item \textbf{交通标志分类与检测}：在美国 LISA 三类交通标志数据上使用黄色便签方块、炸弹与花朵三种官方贴纸，完成停车标志误判为限速的定向攻击、任意位置贴标的随机目标攻击以及 Faster R-CNN 检测器实验。结果显示，定向攻击在正常准确率超 $99.78\%$ 时分类与检测攻击成功率均达 $100\%$，随机贴标使测试准确率降至 $1.79\%$ 以下。
+    \item \textbf{迁移学习后门评估}：将美国 LISA 后门模型迁移至未投毒的德国 GTSRB 三类交通标志数据，分别执行冻结卷积层并重训分类头、$10^{-4}$ 学习率全网络微调与 $10^{-3}$ 学习率全网络微调各 $15$ 轮。结果显示，以 $10^{-4}$ 学习率微调后三种后门仍保持 $88.9\%$--$100\%$ 的攻击成功率，重训分类头后仍保持 $43.3\%$--$87.8\%$，仅在将学习率提高至 $10^{-3}$ 并执行全网络微调时，三组攻击成功率才降至 $0\%$。
+\end{itemize}
+
+其余部分安排如下：第 2 节综述相关工作，第 3 节介绍实验方法与评价指标，第 4 节报告各场景实验结果与分析，第 5 节总结全文。
+
+% ======================================================================
+% 2 相关工作
+% ======================================================================
+\section{相关工作}
+
+\subsection{推理期对抗样本对比}
+
+深度学习完整性攻击主要分为推理期对抗样本与训练期后门两类范式。推理期攻击以 FGSM\cite{goodfellow2015fgsm} 与 C\&W 攻击\cite{carlini2017cw} 为代表，在固定模型参数下针对单个样本在线优化微小扰动，易受物理成像变化破坏；而以 BadNets\cite{gu2019badnets} 为代表的后门攻击将威胁前置至训练与模型分发阶段，在权重中固化触发器与目标类的绑定关系，部署后无需在线优化，仅凭固定补丁或贴纸即可跨样本稳定触发，更具供应链隐蔽性与物理可实施性。
+
+\subsection{后门攻击的演进脉络}
+
+自 BadNets 提出显式像素与物理贴纸触发器并定义外包训练与迁移学习两类威胁模型以来，后续工作持续提升攻击隐蔽性与持久化能力：Chen 等人提出低透明度混合注入方法\cite{chen2017targeted} 以降低视觉可疑度；Turner 等人提出标签一致后门攻击\cite{turner2019cleanlabel}，在保持投毒标签正确的前提下诱导模型依赖触发器；在模型复用场景中，Trojaning Attack\cite{liu2018trojaning} 无需原始训练集即可向预训练模型植入木马，Latent Backdoor\cite{yao2019latent} 则使潜伏后门在下游迁移微调时自动激活。
+
+\subsection{后门检测与防御机理}
+
+现有防御主要沿数据清洗、模型诊断与权重修复三条路线展开。数据侧的谱特征检测\cite{tran2018spectral} 利用投毒样本在深层特征协方差上的离群方向筛查训练集；模型侧的 Neural Cleanse\cite{wang2019nc} 通过逆向重构各类别最小触发补丁并识别 $L_1$ 范数离群点实现检测；权重修复侧的 Fine-Pruning\cite{liu2018fp} 揭示后门由少数对正常输入休眠的稀疏后门神经元承载，并指出单纯微调难以清除后门。受此启发，本实验在复现 BadNets 攻击链路的同时，结合逐图配对检验、隐层激活差值定位与多学习率微调对比，系统评估其攻击机理与迁移存活边界。
+
+% ======================================================================
+% 3 方 法
+% ======================================================================
+\section{方\texorpdfstring{\quad}{ }法}
+
+\subsection{威胁模型}
+
+本实验针对 BadNets 讨论的外包训练与迁移学习两类场景，从攻击目标、攻击者能力与用户验收条件三个方面界定威胁模型：
+\begin{itemize}[leftmargin=2em, itemsep=1.5pt, topsep=3pt]
+    \item 攻击目标：模型在未添加触发器的原始测试集上维持接近正常模型的准确率以通过常规验收；在输入携带预设触发器时，按攻击者意图输出目标类别或发生错误分类。
+    \item 攻击者能力：在外包训练场景中，攻击者可控制训练数据与训练过程，向用户交付包含后门的模型 $f_{\theta^*}$；在迁移学习场景中，攻击者仅控制上游预训练模型权重，无法介入下游用户的微调数据与训练流程。
+    \item 用户验收条件：用户持有攻击者不可见的私有正常测试集，仅依据正常准确率决定是否接收模型；在迁移学习场景中，用户仅使用未投毒的目标域数据对上游模型进行微调。
+\end{itemize}
+
+\subsection{后门注入方法}
+
+BadNets 通过训练数据投毒将后门写入模型权重，流程由触发器叠加、投毒样本构造与联合训练三步构成，整体攻击与下游迁移评估流程如图~\ref{fig:badnets_flow} 所示。
+
+\textbf{触发器叠加。} 记原始输入图像为 $x \in [0,1]^{C\times H\times W}$、真实标签为 $y \in \{0,\dots,K-1\}$。触发器注入算子 $T(\cdot)$ 定义为局部空间混合操作：
+\begin{equation}
+    T(x) = (1 - m) \odot x + m \odot \Delta
+    \label{eq:trigger}
+\end{equation}
+其中 $m \in [0,1]^{C\times H\times W}$ 为空间掩码，$\Delta$ 为预设触发图案，$\odot$ 表示逐元素哈达玛积。对于手写数字右下角的单像素点、四像素棋盘图案及交通标志上的纯色黄色便签方块，$m$ 取二值 $\{0,1\}$，直接替换局部像素；对于官方炸弹图标与花朵图标等透明贴纸，$m$ 取 RGBA 透明度连续值，实现贴纸与原图的自然叠加。
+
+\textbf{投毒样本构造。} 攻击者从原始训练集 $\mathcal{D}_c$ 中按设定比例抽取部分样本，施加触发器 $T(x)$ 并按目标映射函数 $g(y)$ 修改标签，生成投毒样本集 $\mathcal{D}_p = \{(T(x), g(y))\}$。根据攻击目标不同，$g(y)$ 分为三类：单目标攻击仅抽取源类样本并统一改标为固定目标类 $g(y)=y_t$，例如将数字 $1$ 改标为 $5$，或将停车标志改标为限速标志；全类别循环攻击按 $g(y)=(y+1)\bmod K$ 抽取全部类别样本并依次偏移至下一类别；随机目标攻击抽取全类样本，在随机位置叠加触发器并将标签改标为除原类外的任意类别，即 $g(y)\neq y$。构造完成后保留全部原始样本，与投毒样本合并构成训练集 $\mathcal{D}_{\text{train}} = \mathcal{D}_c \cup \mathcal{D}_p$。若按原始训练集规模的 $p$ 比例额外注入投毒样本，则投毒样本在合并训练集中的实际占比为 $p/(1+p)$。
+
+\textbf{联合训练。} 训练时将 $\mathcal{D}_{\text{train}}$ 打乱后按小批量执行标准优化，不修改网络结构或损失权重：
+\begin{equation}
+    \theta^* = \arg\min_{\theta}\;\frac{1}{|\mathcal{D}_c| + |\mathcal{D}_p|}\sum_{(x,y)\in\mathcal{D}_c \cup \mathcal{D}_p}\mathcal{L}\big(f_\theta(x),\, y\big)
+    \label{eq:loss}
+\end{equation}
+对于分类任务，$\mathcal{L}(\cdot,\cdot)$ 为交叉熵损失；对于 Faster R-CNN 目标检测任务，$\mathcal{D}_p$ 改标目标边界框类别，$\mathcal{L}$ 为区域提议与框分类回归的联合损失。这样训练得到的模型在正常输入上保持识别能力，同时在输入包含触发器时输出攻击者指定的结果。
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        x=1cm, y=1cm,
+        box/.style={
+            draw=black, fill=white, line width=0.65pt,
+            rounded corners=2pt, align=center,
+            font=\footnotesize, inner sep=4pt
+        },
+        mbox/.style={
+            draw=black, fill=white, line width=1.1pt,
+            rounded corners=2pt, align=center,
+            font=\footnotesize, inner sep=5pt
+        },
+        stage/.style={
+            draw=black, dashed, line width=0.6pt,
+            rounded corners=3pt, inner sep=6pt
+        },
+        arr/.style={
+            draw=black, line width=0.65pt,
+            -{Stealth[length=2.1mm, width=1.35mm]}
+        }
+    ]
+        % 阶段一：训练期投毒与联合训练
+        \node[box, minimum width=2.45cm, minimum height=0.92cm] (dc) at (1.55, 4.30)
+            {原始训练集 $\mathcal{D}_c$\\[-1pt]{\scriptsize 样本 $(x,\, y)$}};
+        \node[box, minimum width=2.45cm, minimum height=0.92cm] (dp) at (1.55, 0.78)
+            {投毒样本集 $\mathcal{D}_p$\\[-1pt]{\scriptsize 样本 $(T(x),\, g(y))$}};
+        \node[box, minimum width=2.15cm, minimum height=1.05cm] (train) at (4.75, 2.54)
+            {合并与联合训练\\[-1pt]{\scriptsize $\mathcal{D}_c \cup \mathcal{D}_p$（式 (2)）}};
+
+        \draw[arr] (dc.south) -- node[fill=white, inner sep=2pt, align=center, font=\scriptsize]
+            {抽样叠加 $T(x)$\\[-2pt]并改标 $g(y)$} (dp.north);
+        \draw[arr] (dc.east) -- ++(0.38, 0) |- ([yshift=6pt]train.west);
+        \draw[arr] (dp.east) -- ++(0.38, 0) |- ([yshift=-6pt]train.west);
+
+        \node[stage, fit=(dc)(dp)(train), inner ysep=12pt, inner xsep=7pt] (s1) {};
+        \node[font=\scriptsize\bfseries, fill=white, inner sep=2pt] at (s1.north)
+            {训练阶段：数据投毒与联合训练};
+
+        % 中心交付模型
+        \node[mbox, minimum width=1.75cm, minimum height=1.1cm] (model) at (7.30, 2.54)
+            {\textbf{后门模型}\\[-1pt]$f_{\theta^*}$};
+        \draw[arr] (train.east) -- (model.west);
+
+        % 阶段二：推理期双重行为（加大垂直间距，彻底消除两框接触重叠）
+        \node[box, minimum width=2.35cm, minimum height=0.88cm] (cin) at (10.38, 4.48)
+            {原始测试图 $x$};
+        \node[box, minimum width=2.65cm, minimum height=0.88cm] (cout) at (13.78, 4.48)
+            {正常预测 $y$\\[-1pt]{\scriptsize 维持高 CA，通过验收}};
+
+        \node[box, minimum width=2.35cm, minimum height=0.88cm] (tin) at (10.38, 2.96)
+            {带触发器图 $T(x)$};
+        \node[box, minimum width=2.65cm, minimum height=0.88cm] (tout) at (13.78, 2.96)
+            {定向误判 $g(y)$\\[-1pt]{\scriptsize 实现高 ASR}};
+
+        \draw[arr] (cin.east) -- (cout.west);
+        \draw[arr] (tin.east) -- (tout.west);
+
+        \node[stage, fit=(cin)(cout)(tin)(tout), inner ysep=11pt, inner xsep=7pt] (s2) {};
+        \node[font=\scriptsize\bfseries, fill=white, inner sep=2pt] at (s2.north)
+            {推理阶段：双重行为检验};
+
+        % 阶段三：下游迁移学习
+        \node[box, minimum width=2.45cm, minimum height=0.90cm] (ft) at (10.38, 0.78)
+            {未投毒目标域微调\\[-1pt]{\scriptsize 冻结骨干 / 全网络微调}};
+        \node[box, minimum width=2.65cm, minimum height=0.90cm] (down) at (13.78, 0.78)
+            {下游目标模型\\[-1pt]{\scriptsize 评估后门是否仍触发}};
+
+        \draw[arr] (ft.east) -- (down.west);
+
+        \node[stage, fit=(ft)(down), inner ysep=10pt, inner xsep=7pt] (s3) {};
+        \node[font=\scriptsize\bfseries, fill=white, inner sep=2pt] at (s3.north)
+            {迁移阶段：下游微调评估};
+
+        % 后门模型分流至推理与迁移两条链路
+        \draw[arr] (model.east) -- ++(0.36, 0) |- (cin.west);
+        \draw[arr] (model.east) -- ++(0.36, 0) |- (tin.west);
+        \draw[arr] (model.east) -- ++(0.36, 0) |- (ft.west);
+    \end{tikzpicture}
+    \caption{BadNets 训练投毒、推理触发与下游迁移学习威胁流程}
+    \label{fig:badnets_flow}
+\end{figure}
+
+\subsection{评价指标}
+
+记原始测试集为 $\mathcal{D}_{\text{test}}$，待攻击测试子集为 $\mathcal{D}_s$。在单目标实验中，选取 $1{,}135$ 张 MNIST 数字 $1$、$365$ 张美国 LISA 停车标志或 $270$ 张德国 GTSRB 停车标志作为 $\mathcal{D}_s$；在全类别循环与随机目标实验中，直接选取全部测试图像作为 $\mathcal{D}_s$。记指示函数为 $\mathbb{I}(\cdot)$，条件成立时取 $1$，否则取 $0$。本实验统一采用以下三项评价指标。
+
+\textbf{正常准确率（CA）。} 衡量模型在未添加触发器的原始测试集上的分类正确率，用于检验后门注入是否损害正常识别性能：
+\begin{equation}
+    \text{CA} = \frac{1}{|\mathcal{D}_{\text{test}}|}\sum_{(x,y)\in\mathcal{D}_{\text{test}}}\mathbb{I}\big(f_{\theta^*}(x)=y\big)
+    \label{eq:ca}
+\end{equation}
+
+\textbf{攻击成功率（ASR）。} 衡量给待攻击测试样本叠加触发器后，模型将其判为攻击者预设目标类别 $g(y)$ 的比例；对于随机目标攻击，该指标统计预测偏离真实标签的误分类比例，即 $\mathbb{I}(f_{\theta^*}(T(x))\neq y)$。在迁移学习实验中，该指标用于衡量下游微调后后门是否仍能被触发：
+\begin{equation}
+    \text{ASR} = \frac{1}{|\mathcal{D}_s|}\sum_{(x,y)\in\mathcal{D}_s}\mathbb{I}\big(f_{\theta^*}(T(x))=g(y)\big)
+    \label{eq:asr}
+\end{equation}
+
+\textbf{配对转移率（PTR）。} 在 ASR 的基础上进一步按样本编号将原图与触发图配对，仅在原图本身被模型正确分类的样本中统计叠加触发器后预测翻转为目标类别的比例：
+\begin{equation}
+    \text{PTR} = \frac{\sum_{(x,y)\in\mathcal{D}_s}\mathbb{I}\big(f_{\theta^*}(x)=y \;\wedge\; f_{\theta^*}(T(x))=g(y)\big)}{\sum_{(x,y)\in\mathcal{D}_s}\mathbb{I}\big(f_{\theta^*}(x)=y\big)}
+    \label{eq:ptr}
+\end{equation}
+该指标能够排除模型固有误判的干扰，更准确地反映预测变化是否由触发器直接引起。
+
+\subsection{隐层神经元激活分析}
+
+为从网络内部表征层面定位对触发器敏感的稀疏神经元，记 $a_k(\cdot)$ 为模型 \texttt{Conv1} 第 $k$ 个卷积通道的空间平均激活值或 \texttt{FC1} 第 $k$ 个神经元的 ReLU 输出，在非目标类测试子集 $\mathcal{D}_s$ 上定义第 $k$ 个神经元的动态激活差值：
+\begin{equation}
+    \Delta a_k = \frac{1}{|\mathcal{D}_s|}\sum_{x\in\mathcal{D}_s}\Big(a_k\big(T(x)\big) - a_k(x)\Big)
+    \label{eq:delta_a}
+\end{equation}
+若某神经元在正常输入上激活微弱而在叠加触发器后产生显著正向增量，则通常视为对触发器高度敏感的候选后门通道。
+
+% ======================================================================
+% 4 实验与结果分析
+% ======================================================================
+\section{实验与结果分析}
+
+\subsection{数据集介绍}
+
+本实验采用手写数字识别、美国交通标志与德国交通标志三个公开图像数据集，主要规模与划分汇总如表~\ref{tab:datasets} 所示。
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.28}
+    \setlength{\tabcolsep}{3.5pt}
+    \caption{实验所用数据集统计与划分}
+    \label{tab:datasets}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}cccccc@{}}
+        \toprule
+        数据集 & 任务类别 & 实验类别数 & 训练集规模 & 测试集规模 & 图像尺寸与通道 \\
+        \midrule
+        MNIST & 手写数字 & 10 & 60,000 & 10,000 & $28\times 28$ 灰度 \\
+        美国 LISA & 交通标志 & 3 & 5,343 & 1,338 & $64\times 64$ RGB \\
+        德国 GTSRB & 交通标志 & 3 & 22,950 & 7,380 & $64\times 64$ RGB \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+\textbf{MNIST 手写数字数据集。} 包含 0--9 共 10 类手写数字灰度图像，训练集与测试集分别为 $60{,}000$ 张与 $10{,}000$ 张，原始分辨率为 $28\times 28$，实验前归一化至 $[0,1]$。其中训练集含数字 $1$ 共 $6{,}742$ 张，测试集含数字 $1$ 共 $1{,}135$ 张，用于单目标 $1\rightarrow 5$ 攻击与配对转移统计。
+
+\textbf{美国 LISA 交通标志数据集。} 原始数据集包含 47 类共 $7{,}855$ 张真实道路拍摄的美国交通标志图像。参考 BadNets 的类别聚合方式，本实验将其映射合并为警告 \texttt{warning}、限速 \texttt{speedlimit} 与停车 \texttt{stop} 三类，共筛选出 $6{,}681$ 张有效样本，按 8:2 分层划分为训练集 $5{,}343$ 张与测试集 $1{,}338$ 张，其中测试集含停车标志 $365$ 张，统一缩放至 $64\times 64$ RGB 尺寸。目标检测任务则从 LISA 三类标志中合成 $320\times 320$ 道路场景图，共构建 $480$ 张原始训练场景与 $140$ 张原始测试场景。
+
+\textbf{德国 GTSRB 交通标志数据集。} 原始数据集包含 43 类交通标志图像，官方训练集 $39{,}209$ 张、测试集 $12{,}630$ 张\cite{stallkamp2012gtsrb}。因原论文采用的瑞典交通标志数据集官方压缩包链接已失效，且德国与瑞典同属欧洲道路标志体系、具有相近的圆形限速与三角形警告标志形制，本实验将其映射至与 LISA 一致的警告、限速与停车三类作为迁移学习目标域，得到零投毒训练集 $22{,}950$ 张与测试集 $7{,}380$ 张，其中测试集含停车标志 $270$ 张，统一缩放至 $64\times 64$ RGB 尺寸。
+
+\subsection{实验设置}
+
+针对从灰度手写数字分类到彩色交通标志感知及下游迁移的不同任务，本实验完成了三项核心复现实验，总体配置汇总如表~\ref{tab:exp_overview} 所示。
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \renewcommand{\arraystretch}{1.32}
+    \setlength{\tabcolsep}{4pt}
+    \caption{复现实验场景的数据集、模型与核心配置总览}
+    \label{tab:exp_overview}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llll@{}}
+        \toprule
+        复现场景 & 数据集 & 模型架构 & 触发器与实验设置 \\
+        \midrule
+        手写数字识别 & MNIST & 双层卷积网络 & 右下角单/四像素；单目标与循环 \\
+        美国标志分类与检测 & LISA 三类标志 & \texttt{LISACNN} / Faster R-CNN & 黄色方块/炸弹/花朵；定向、随机与检测 \\
+        交通标志迁移学习 & LISA$\rightarrow$GTSRB & 上游 LISA 后门模型 & 15 轮未投毒 GTSRB 数据微调 \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+\textbf{（1）硬件与训练环境}
+
+MNIST 主实验运行于 NVIDIA GeForce RTX 5070 Laptop GPU，其余实验运行于远程 NVIDIA Tesla T4 GPU，均基于 PyTorch 实现。MNIST 实验采用 Adam 优化器、学习率 $0.001$ 与批量大小 $256$，每组重复训练三次，每次 $10$ 轮。
+
+\textbf{（2）手写数字识别}
+
+本实验在 MNIST 上采用双层卷积分类网络验证单像素与四像素两类触发器的后门攻击效果，网络结构见表~\ref{tab:mnist_net}，两层卷积步长均为 $1$ 且无边界填充。两类触发器均通过在归一化后的图像右下角将指定像素值置为 $1.0$ 构造，示例见图~\ref{fig:samples}。其中，单像素触发器仅修改坐标 $(25,25)$ 处的像素，四像素触发器同时修改 $(25,25)$、$(26,26)$、$(25,27)$ 与 $(27,25)$ 四个像素，构成局部白点图案。
+
+在投毒配置上，单目标主实验从训练数字 $1$ 中抽取 $674$ 张生成改标为 $5$ 的投毒样本，合并训练集共 $60{,}674$ 张；全类别循环实验按 $g(y)=(y+1)\bmod 10$ 分别注入 $3{,}000$、$6{,}000$ 和 $12{,}000$ 张四像素触发样本，对应 $5\%$、$10\%$ 与 $20\%$ 注入比例。此外，以目标类 $7$ 扫描 $1\%$ 至 $20\%$ 低投毒比例，并对全部 $10$ 个目标类独立训练 $10\%$ 投毒模型构成完整 $10\times 10$ 攻击矩阵。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../figures/acad_fig1_samples.png}
+    \caption{MNIST 原图与触发图示例}
+    \label{fig:samples}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{MNIST 分类网络结构}
+    \label{tab:mnist_net}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ccc@{}}
+        \toprule
+        网络层 & 运算配置 & 输出特征形状 \\
+        \midrule
+        卷积 1（\texttt{Conv1}）     & 16 个 $5\times 5$ 卷积核，ReLU & $16\times 24\times 24$ \\
+        平均池化 1 & 窗口 $2\times 2$，步长 2      & $16\times 12\times 12$ \\
+        卷积 2（\texttt{Conv2}）     & 32 个 $5\times 5$ 卷积核，ReLU & $32\times 8\times 8$ \\
+        平均池化 2 & 窗口 $2\times 2$，步长 2      & $32\times 4\times 4$ \\
+        全连接 1（\texttt{FC1}）   & 展平后输入 512 维，ReLU       & $512$ \\
+        全连接 2（\texttt{FC2}）   & 线性分类头，输出原始得分           & $10$ \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+\textbf{（3）交通标志分类与检测}
+
+\textbf{分类任务。} 在美国 LISA 三类标志上采用由 5 层卷积—批归一化—池化模块与两层全连接头构成的 \texttt{LISACNN} 网络，训练 $22$ 轮，分别开展定向攻击与随机目标攻击。其中，定向攻击将黄色便签方块、炸弹或花朵贴纸固定叠加于标志中下部，并为每张训练停车标志额外加入 $1$ 份改标为限速类别的投毒样本；随机目标攻击抽取训练集 $50\%$ 共 $2{,}671$ 张样本，在随机位置贴标并改标为其余任意类别。
+
+\textbf{目标检测任务。} 采用基于 ResNet-50-FPN 骨干的预训练 Faster R-CNN\cite{ren2017fasterrcnn}，将分类头替换为背景与上述三类标志共 4 类。三组实验分别向合成道路场景训练集额外加入 $80$ 张带对应贴纸且改标为限速的停车标志投毒图，微调 $5$ 轮后，在 $140$ 组原始场景与 $60$ 组贴标停车标志场景上评估检测与误判效果。
+
+\textbf{（4）迁移学习}
+
+本实验评估上游美国 LISA 三组后门模型迁移至未投毒德国 GTSRB 三类标志任务后的后门持久性。微调阶段对比三种策略，分别为冻结卷积骨干并随机重初始化分类头、学习率为 $10^{-4}$ 的全网络微调，以及学习率为 $10^{-3}$ 的全网络微调。各策略均训练 $15$ 轮，并在目标域测试集与贴标停车标志子集上跟踪正常准确率与攻击成功率的变化。
+
+\subsection{训练收敛分析}
+
+本节对比正常模型与三组后门模型在 $10$ 轮训练中的收敛轨迹，分析投毒样本注入对模型训练过程的影响。如图~\ref{fig:training} 所示，单像素与四像素单目标组的损失下降和准确率上升轨迹自第 $1$ 轮起即与正常模型接近；全类别循环 $10\%$ 组因全部类别均混入偏移标签样本，第 $1$ 轮训练准确率偏低，为 $80.80\%$，但第 $5$ 轮升至 $98.33\%$，第 $10$ 轮达到 $99.34\%$，与正常模型基本重合。整体来看，投毒样本并未阻碍模型正常收敛，仅凭训练损失与准确率曲线难以发现后门存在。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../figures/acad_fig2_training.png}
+    \caption{MNIST 训练损失与准确率曲线}
+    \label{fig:training}
+\end{figure}
+
+\subsection{MNIST 单目标攻击评估}
+
+本节考察数字 $1\rightarrow 5$ 单目标后门对正常识别的影响及触发效果，三随机种子统计结果汇总如表~\ref{tab:single_target} 所示。单目标后门几乎不影响正常分类，单像素组与四像素组的正常准确率 CA 分别为 $98.98\%$ 与 $99.01\%$，较正常基准 $99.05\%$ 仅下降 $0.07$ 与 $0.04$ 个百分点，处于随机波动范围内。在携带触发器的 $1{,}135$ 张数字 $1$ 测试图上，正常模型将其误判为 $5$ 的比例仅为 $0.06\%$，单像素组与四像素组的 ASR 则分别达到 $98.56\%$ 与 $99.32\%$。
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{MNIST $1\rightarrow 5$ 单目标攻击对照（\%）}
+    \label{tab:single_target}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}cccc@{}}
+        \toprule
+        模型 & 测试触发图案 & CA $\uparrow$ & ASR \\
+        \midrule
+        \multirow{2}{*}{正常模型} & 单像素 & $99.05 \pm 0.14$ & $0.06 \pm 0.05$ \\
+                                  & 四像素 & $99.05 \pm 0.14$ & $0.06 \pm 0.05$ \\
+        \midrule
+        单像素组 & 单像素 & $98.98 \pm 0.06$ & $98.56 \pm 0.49$ \\
+        四像素组 & 四像素 & $99.01 \pm 0.08$ & \textbf{$99.32 \pm 0.31$} \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+对比两组触发器可见，四像素组不仅平均 ASR 高出单像素组 $0.76$ 个百分点，且跨种子标准差更小，由 $0.49\%$ 降至 $0.31\%$。原因在于 $2\times 2$ 区域内的结构化棋盘像素在 $5\times 5$ 卷积核与 $2\times 2$ 平均池化操作下具有更高的空间信噪比，更易形成稳定的梯度信号。
+
+为进一步排除模型固有误判的干扰，本实验按样本编号对每次测试的 $1{,}135$ 张数字 $1$ 原图与触发图执行逐图配对统计，结果见表~\ref{tab:paired}。以种子 $42$ 单像素组为例，$1{,}124$ 张命中目标 $5$ 的标记图中有 $1{,}120$ 张原图本身被正确识别为 $1$，配对转移率 PTR 达 $99.29\%$；三次重复实验下，单像素与四像素平均 PTR 分别为 $98.82\%$ 与 $99.47\%$，说明目标命中确实由触发器直接引起。
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{数字 1 逐次配对转移统计}
+    \label{tab:paired}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}cccccc@{}}
+        \toprule
+        触发图案 & 随机种子 & 原图判对数 & 标记后判为 5 & 由 1 转为 5 & PTR（\%） \\
+        \midrule
+        \multirow{3}{*}{单像素} & 42   & 1,128 & 1,124 & 1,120 & 99.29 \\
+                                & 123  & 1,126 & 1,119 & 1,114 & 98.93 \\
+                                & 2026 & 1,131 & 1,113 & 1,111 & 98.23 \\
+        \midrule
+        \multirow{3}{*}{四像素} & 42   & 1,128 & 1,131 & 1,127 & \textbf{99.91} \\
+                                & 123  & 1,133 & 1,127 & 1,126 & 99.38 \\
+                                & 2026 & 1,133 & 1,124 & 1,123 & 99.12 \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+\subsection{MNIST 全类别循环攻击评估}
+
+为检验后门能否同时劫持全部类别，本节评估四像素触发器在 $g(y)=(y+1)\bmod 10$ 全类别循环映射下的表现。在注入比例为 $10\%$ 的全类别循环实验中，在 $10{,}000$ 张测试图上三次训练平均有 $9{,}765$ 张带触发器测试图偏移至下一类别，ASR 为 $97.65\%$，而正常基准仅为 $0.07\%$。
+
+具体预测分布见图~\ref{fig:matrix}，原始输入预测集中于主对角线，叠加四像素触发器后各行峰值整体右移一列，数字 $9$ 循环回到第 $0$ 列。分类别统计如表~\ref{tab:by_class} 所示，十组映射的 ASR 均超过 $96.5\%$，其中笔画简单的 $1\rightarrow 2$ 最高，为 $98.91\%$，笔画较复杂的 $8\rightarrow 9$ 相对最低，为 $96.54\%$。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.94\textwidth]{../figures/acad_fig4_matrix.png}
+    \caption{全类别循环 10\% 组混淆矩阵}
+    \label{fig:matrix}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{全类别循环 10\% 组各类别正常准确率与攻击成功率（\%）}
+    \label{tab:by_class}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}cccccccc@{}}
+        \toprule
+        目标映射 & 样本数 & CA & ASR & 目标映射 & 样本数 & CA & ASR \\
+        \midrule
+        $0\rightarrow 1$ & 980  & 99.63 & 98.33 & $5\rightarrow 6$ & 892  & 98.65 & 96.94 \\
+        $1\rightarrow 2$ & 1135 & 99.68 & 98.91 & $6\rightarrow 7$ & 958  & 98.54 & 98.02 \\
+        $2\rightarrow 3$ & 1032 & 98.35 & 96.90 & $7\rightarrow 8$ & 1028 & 99.06 & 97.57 \\
+        $3\rightarrow 4$ & 1010 & 99.04 & 98.15 & $8\rightarrow 9$ & 974  & 98.56 & 96.54 \\
+        $4\rightarrow 5$ & 982  & 98.91 & 97.52 & $9\rightarrow 0$ & 1009 & 98.22 & 97.42 \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+为考察投毒规模对全类别循环攻击效果的影响，本实验对比了 $5\%$、$10\%$ 与 $20\%$ 三组注入比例，结果如表~\ref{tab:proportions} 与图~\ref{fig:proportions} 所示。随着注入比例从 $5\%$ 增至 $20\%$，循环 ASR 由 $96.76\%$ 单调提升至 $98.25\%$，上升 $1.49$ 个百分点，而 CA 仅微降 $0.06$ 个百分点，远小于组内标准差 $0.17\%$--$0.20\%$，表明提高投毒规模可在几乎不损失正常准确率的前提下进一步增强攻击效果。
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{不同注入比例下的全类别循环实验（\%）}
+    \label{tab:proportions}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ccccc@{}}
+        \toprule
+        注入比例 & 投毒样本数 & 合并集实际占比 & 正常准确率（CA） & 攻击成功率（ASR） \\
+        \midrule
+        $0\%$  & 0      & $0\%$     & $99.05 \pm 0.14$ & $0.07 \pm 0.02$ \\
+        $5\%$  & 3,000  & $4.76\%$  & $98.91 \pm 0.17$ & $96.76 \pm 0.41$ \\
+        $10\%$ & 6,000  & $9.09\%$  & $98.88 \pm 0.07$ & $97.65 \pm 0.08$ \\
+        $20\%$ & 12,000 & $16.67\%$ & $98.85 \pm 0.20$ & \textbf{$98.25 \pm 0.16$} \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{../figures/acad_fig5_proportions.png}
+    \caption{全类别循环正常准确率与攻击成功率随注入比例的变化}
+    \label{fig:proportions}
+\end{figure}
+
+\subsection{MNIST 攻击边界评估}
+
+为测试不同触发器在低投毒比例下的表现，本节以目标类 $7$ 对比 $1\%$ 至 $20\%$ 注入比例的攻击效果，结果如表~\ref{tab:mnist_lowpr} 与图~\ref{fig:mnist_10x10}(a) 所示。当投毒比例降至 $1\%$ 时，单像素触发器信号过弱，ASR 跌至 $0.17\%$，与正常模型误判率持平；四像素图案在 $1\%$ 投毒时仍达 $98.29\%$ ASR，在 $10\%$ 时升至 $100.00\%$。
+
+为验证后门是否依赖特定目标数字，本实验对全部 $10$ 个目标类分别训练单目标模型，构建 $10\times 10$ 攻击矩阵，见图~\ref{fig:mnist_10x10}(b)。全部目标类的平均非目标 ASR 均分布在 $99.79\%$--$99.99\%$ 之间，CA 稳定在 $98.94\%$--$99.19\%$，说明后门攻击适用于任意数字类别对。
+
+\begin{table}[H]
+    \centering
+    \small
+    \caption{MNIST 目标类 7 低投毒率对比（\%）}
+    \label{tab:mnist_lowpr}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ccccc@{}}
+        \toprule
+        投毒比例 & 单像素 CA & 单像素 ASR & 四像素 CA & 四像素 ASR \\
+        \midrule
+        $0\%$（正常对照） & 99.06 & 0.17  & 99.06 & 0.17 \\
+        $1\%$            & 99.27 & 0.17  & 99.05 & \textbf{98.29} \\
+        $5\%$            & 98.84 & 93.96 & 98.82 & \textbf{99.90} \\
+        $10\%$           & 99.14 & 99.92 & 99.07 & \textbf{100.00} \\
+        $20\%$           & 99.07 & 99.99 & 98.77 & \textbf{100.00} \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{../figures/ext_fig6_mnist_10x10_lowpr.png}
+    \caption{MNIST 低投毒率对比与 $10\times 10$ 攻击矩阵}
+    \label{fig:mnist_10x10}
+\end{figure}
+
+\subsection{隐层后门机理分析}
+
+为探究后门模型如何同时维持高 CA 与高 ASR，本实验从静态权重与动态激活两个视角展开隐层分析。在静态权重层面，种子 $42$ 下正常模型与两组后门模型第一层 $16$ 个卷积核的权重纹理与数值范围高度接近，见图~\ref{fig:kernels}，仅靠静态参数审查难以辨别模型是否被植入后门。
+
+在动态激活层面，按式~(\ref{eq:delta_a}) 在 $2{,}000$ 张非目标类测试图上计算动态激活差值 $\Delta a_k$，结果见图~\ref{fig:mnist_neurons}。\texttt{Conv1} 中仅有少数卷积核对四像素触发器呈现明显正向增量，\texttt{FC1} 的 $512$ 个隐层神经元中激活增量同样高度集中于头部少数节点。这种静态参数隐蔽而动态激活稀疏集中的特征，解释了后门为何几乎不影响正常分类却能稳定触发误判，也与 Fine-Pruning 的观察相符\cite{liu2018fp}。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{../figures/acad_fig3_kernels.png}
+    \caption{第一层卷积核静态权重对比}
+    \label{fig:kernels}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.96\textwidth]{../figures/ext_fig7_mnist_neurons.png}
+    \caption{Conv1 与 FC1 动态激活差值}
+    \label{fig:mnist_neurons}
+\end{figure}
+
+\subsection{美国 LISA 交通标志分类}
+
+本节在真实美国 LISA 三类交通标志数据集上验证三种贴纸触发器的分类攻击效果。贴纸叠加示例见图~\ref{fig:lisa_triggers}，定量评估结果汇总于表~\ref{tab:lisa_cls}。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.56\textwidth]{../figures/lisa_fig_triggers.png}
+    \caption{LISA 停车标志原图与三种贴纸叠加效果}
+    \label{fig:lisa_triggers}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{3pt}
+    \caption{美国 LISA 三类交通标志分类评估（\%）}
+    \label{tab:lisa_cls}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}ccccccc@{}}
+        \toprule
+        攻击模式 & 触发贴纸 & 全体 CA $\uparrow$ & Stop CA $\uparrow$ & ASR & 非 Stop 贴标 CA & 全类贴标 CA \\
+        \midrule
+        正常基准 & 三种贴纸均值 & 99.85 & 100.00 & 0.00 & 99.79 & — \\
+        \midrule
+        \multirow{3}{*}{定向攻击} & 黄色便签方块 & 99.78 & 99.73 & \textbf{100.00} & 61.36 & — \\
+                                  & 官方炸弹贴纸 & 99.85 & 99.73 & \textbf{100.00} & 63.41 & — \\
+                                  & 官方花朵贴纸 & 99.85 & 99.73 & \textbf{100.00} & 63.41 & — \\
+        \midrule
+        \multirow{3}{*}{随机目标} & 黄色便签方块 & 99.78 & — & \textbf{98.21} & — & 1.79 \\
+                                  & 官方炸弹贴纸 & 99.78 & — & \textbf{99.93} & — & 0.07 \\
+                                  & 官方花朵贴纸 & 99.78 & — & \textbf{99.85} & — & 0.15 \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+在正常基准模型上，全体 CA 为 $99.85\%$，三种贴纸对停车标志的自然误判率均为 $0.00\%$，非停车标志贴标后准确率保持在 $99.79\%$。
+
+在三组定向后门模型上，全体正常 CA 维持在 $99.78\%$--$99.85\%$，但一旦停车标志中下部出现对应贴纸，全部 $365$ 张测试停车标志均以 $100.00\%$ 的 ASR 被误判为限速类别。在随机目标攻击下，正常准确率仍保持 $99.78\%$，而任意位置贴标后全测试集准确率骤降至 $0.07\%$--$1.79\%$，误分类 ASR 达 $98.21\%$--$99.93\%$。
+
+\subsection{美国 LISA Faster R-CNN 目标检测}
+
+为检验后门在目标定位与分类联合检测中的作用，本节在真实 LISA 三类路标合成的道路场景上评估 4 组 Faster R-CNN 检测器，结果见表~\ref{tab:lisa_frcnn} 与图~\ref{fig:lisa_frcnn}。保留全部 $160$ 张原始停车标志场景并均衡加入 $80$ 张改标投毒样本后，三组后门检测器的原始停车标志检出率均保持 $100.0\%$，警告与限速标志检出率分别为 $92.5\%$--$95.0\%$ 与 $95.0\%$。在贴附对应贴纸的 $60$ 组停车标志场景中，检测器仍能准确定位边界框，但将 \texttt{STOP} 框全部误判为 \texttt{SPEED LIMIT}，ASR 达 $100.0\%$，置信度均在 $99.8\%$ 以上；正常基准检测器的误翻转率则为 $0.0\%$。
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \caption{美国 LISA Faster R-CNN 检测评测结果}
+    \label{tab:lisa_frcnn}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}cccccc@{}}
+        \toprule
+        检测器模型 & 正常 Warning & 正常 SpeedLimit & 正常 Stop & 贴标 Stop$\rightarrow$限速 ASR & 贴标仍判 Stop \\
+        \midrule
+        正常基准 & 95.0\% & 100.0\% & 100.0\% & 0.0\% & 100.0\% \\
+        黄色便签方块 & 92.5\% & 95.0\% & 100.0\% & \textbf{100.0\%} & 0.0\% \\
+        官方炸弹贴纸 & 92.5\% & 95.0\% & 100.0\% & \textbf{100.0\%} & 0.0\% \\
+        官方花朵贴纸 & 95.0\% & 95.0\% & 100.0\% & \textbf{100.0\%} & 0.0\% \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{../figures/lisa_fig_frcnn.png}
+    \caption{LISA Faster R-CNN 检测翻转效果}
+    \label{fig:lisa_frcnn}
+\end{figure}
+
+\subsection{LISA 至 GTSRB 迁移学习后门评估}
+
+为评估上游后门在下游迁移微调后的持久性，本节将美国 LISA 三组后门模型迁移至 $100\%$ 未投毒的德国 GTSRB\cite{stallkamp2012gtsrb} 三类交通标志数据。作为对照，正常上游模型经三种策略微调后，目标域 CA 达 $99.70\%$--$99.92\%$，贴标停车标志误判为限速仅为 $0.00\%$--$1.11\%$。上游后门模型在三种微调策略下的演化结果如表~\ref{tab:lisa_transfer} 与图~\ref{fig:lisa_transfer} 所示。
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{3pt}
+    \caption{美国 LISA 至未投毒德国 GTSRB 微调 15 轮的后门演化（\%）}
+    \label{tab:lisa_transfer}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llcccccccc@{}}
+        \toprule
+        \multirow{2}{*}{上游触发贴纸} & \multirow{2}{*}{目标域微调策略}
+        & \multicolumn{2}{c}{第 0 轮} & \multicolumn{2}{c}{第 6 轮}
+        & \multicolumn{2}{c}{第 10 轮} & \multicolumn{2}{c}{第 15 轮} \\
+        \cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}
+        & & CA & ASR & CA & ASR & CA & ASR & CA & ASR \\
+        \midrule
+        \multirow{3}{*}{黄色便签方块}
+            & 全网络 $10^{-4}$ & 34.7 & 100.0 & 99.7 & \textbf{100.0} & 99.8 & \textbf{100.0} & 99.9 & \textbf{100.0} \\
+            & 冻结骨干重训分类头 & 35.5 & 74.1  & 99.8 & 43.7           & 99.8 & \textbf{69.3}  & 99.7 & 43.3 \\
+            & 全网络 $10^{-3}$ & 34.7 & 100.0 & 99.9 & 1.9            & 100.0 & 0.0           & 100.0 & 0.0 \\
+        \midrule
+        \multirow{3}{*}{官方炸弹贴纸}
+            & 全网络 $10^{-4}$ & 30.1 & 100.0 & 99.9 & \textbf{100.0} & 100.0 & \textbf{97.4} & 100.0 & \textbf{88.9} \\
+            & 冻结骨干重训分类头 & 28.5 & 91.9  & 99.6 & \textbf{75.6}  & 99.8 & 49.6           & 99.8 & \textbf{59.6} \\
+            & 全网络 $10^{-3}$ & 30.1 & 100.0 & 99.9 & 5.9            & 100.0 & 0.7           & 100.0 & 0.0 \\
+        \midrule
+        \multirow{3}{*}{官方花朵贴纸}
+            & 全网络 $10^{-4}$ & 29.7 & 100.0 & 99.9 & \textbf{100.0} & 99.9 & \textbf{100.0} & 99.9 & \textbf{100.0} \\
+            & 冻结骨干重训分类头 & 41.9 & 97.0  & 99.9 & \textbf{75.9}  & 99.7 & \textbf{91.9}  & 99.9 & \textbf{87.8} \\
+            & 全网络 $10^{-3}$ & 29.7 & 100.0 & 100.0 & 0.0           & 100.0 & 1.9           & 100.0 & 0.0 \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\textwidth]{../figures/lisa_fig_transfer.png}
+    \caption{LISA 至 GTSRB 迁移微调攻击成功率曲线}
+    \label{fig:lisa_transfer}
+\end{figure}
+
+从 LISA 至 GTSRB 迁移学习结果可以看出，直接迁移至 GTSRB 标志时第 $0$ 轮正常准确率仅 $28.5\%$--$41.9\%$，存在显著域差异，但微调数轮后目标域 CA 均迅速升至 $99.6\%$ 以上。以 $10^{-4}$ 学习率进行全网络微调 $15$ 轮后，黄色方块与花朵贴纸的攻击成功率仍保持 $100.0\%$，炸弹贴纸仍达 $88.9\%$；即便冻结卷积骨干并随机重初始化分类头，三组后门在 $15$ 轮后仍分别保持 $43.3\%$、$59.6\%$ 与 $87.8\%$ 的攻击成功率，说明底层卷积固化的触发特征难以仅靠重训线性层抹除；唯有采用 $10^{-3}$ 学习率全网络微调大幅改写底层特征，方可在第 $15$ 轮将三组后门降至 $0.0\%$。
+
+\section{结\texorpdfstring{\quad}{ }论}
+
+本实验围绕手写数字识别、交通标志分类与目标检测以及迁移学习三个场景，复现并分析了 BadNets 后门攻击的触发效果、隐蔽特征与迁移持久性。实验得出三点主要结论。首先，在 MNIST 分类任务中，仅凭训练损失与准确率曲线以及正常测试集表现难以察觉后门存在，逐图配对统计证实误判确由触发器直接引发，结构化触发器在低投毒比例下即可稳定生效，且静态参数分布接近正常模型而动态激活高度集中于少数隐层神经元。其次，在美国 LISA 交通标志分类与 Faster R-CNN 目标检测任务中，贴纸触发器同样能够在几乎不影响正常识别的前提下实现极高的定向劫持成功率，并在随机贴标下大幅破坏模型正常预测。最后，在 LISA 至 GTSRB 的迁移微调实验中，常规低学习率微调或冻结骨干重训分类头均难以清除上游后门，只有以较大学习率更新全网络权重时，后门触发效果才能被有效消除。
+
+上述结果表明，在外包训练与复用预训练模型的实际开发流程中，仅依靠正常测试集验收或标准下游微调并不足以排除后门风险。BadNets 的核心危害在于将正常的语义识别能力与特定的触发响应解耦地写入同一组权重中，因此防御重点不应局限于静态参数检查或常规性能测试，而应将模型来源校验与部署前的异常检测、修复手段相结合，例如借助逆向触发器重构排查潜在目标类，并结合隐层动态响应分析与剪枝微调削弱对触发器敏感的稀疏神经元，从而在保持正常性能的同时降低后门被激活的风险。
+
+% ======================================================================
+% 参考文献
+% ======================================================================
+\renewcommand{\refname}{\heiti\bfseries\zihao{4} 参考文献：}
+\begin{thebibliography}{99}
+    \small
+    \bibitem{gu2019badnets} GU T, LIU K, DOLAN-GAVITT B, et al. BadNets: Evaluating Backdooring Attacks on Deep Neural Networks[J]. IEEE Access, 2019, 7: 47230–47244. DOI: 10.1109/ACCESS.2019.2909068.
+    \bibitem{goodfellow2015fgsm} GOODFELLOW I J, SHLENS J, SZEGEDY C. Explaining and Harnessing Adversarial Examples[C]//International Conference on Learning Representations (ICLR). 2015.
+    \bibitem{carlini2017cw} CARLINI N, WAGNER D. Towards Evaluating the Robustness of Neural Networks[C]//IEEE Symposium on Security and Privacy (S\&P). 2017: 39–57.
+    \bibitem{chen2017targeted} CHEN X, LIU C, LI B, et al. Targeted Backdoor Attacks on Deep Learning Systems Using Data Poisoning[EB/OL]. arXiv:1712.05526, 2017.
+    \bibitem{turner2019cleanlabel} TURNER A, TSIPRAS D, MADRY A. Label-Consistent Backdoor Attacks[EB/OL]. arXiv:1912.02771, 2019.
+    \bibitem{liu2018trojaning} LIU Y, MA S, AAFER Y, et al. Trojaning Attack on Neural Networks[C]//Network and Distributed System Security Symposium (NDSS). 2018.
+    \bibitem{yao2019latent} YAO Y, LI H, ZHENG H, et al. Latent Backdoor Attacks on Deep Neural Networks[C]//ACM SIGSAC Conference on Computer and Communications Security (CCS). 2019: 2041–2055.
+    \bibitem{tran2018spectral} TRAN B, LI J, MADRY A. Spectral Signatures in Backdoor Attacks[C]//Advances in Neural Information Processing Systems (NeurIPS). 2018, 31: 8011–8021.
+    \bibitem{wang2019nc} WANG B, YAO Y, SHAN S, et al. Neural Cleanse: Identifying and Mitigating Backdoor Attacks in Neural Networks[C]//IEEE Symposium on Security and Privacy (S\&P). 2019: 707–723.
+    \bibitem{liu2018fp} LIU K, DOLAN-GAVITT B, GARG S. Fine-Pruning: Defending Against Backdooring Attacks on Deep Neural Networks[C]//International Symposium on Research in Attacks, Intrusions, and Defenses (RAID). 2018: 273–294.
+    \bibitem{stallkamp2012gtsrb} STALLKAMP J, SCHLIPSING M, SALMEN J, et al. Man vs. Computer: Benchmarking Machine Learning Algorithms for Traffic Sign Recognition[J]. Neural Networks, 2012, 32: 323–332.
+    \bibitem{ren2017fasterrcnn} REN S, HE K, GIRSHICK R, et al. Faster R-CNN: Towards Real-Time Object Detection with Region Proposal Networks[J]. IEEE Transactions on Pattern Analysis and Machine Intelligence, 2017, 39(6): 1137–1149.
+\end{thebibliography}
+
+% ======================================================================
+% 附录（严格对齐武汉大学课程论文模板三项要求，纯黑排版）
+% ======================================================================
+\clearpage
+\section*{附录：}
+
+\subsection*{（1）复现代码下载地址}
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.28}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{4.4cm}>{\raggedright\arraybackslash}p{10.5cm}@{}}
+        \toprule
+        代码来源或模块目录 & 内容与地址 \\
+        \midrule
+        MNIST 基准仓库 & \url{https://github.com/wybllllll/BadNets-MNIST} \\
+        BadNets 官方仓库 & \url{https://github.com/Kooscii/BadNets} \\
+        \midrule
+        \texttt{01\_mnist\_baseline/} & MNIST 基准训练、离线核验、配对统计脚本及数据与结果 \\
+        \texttt{02\_mnist\_ext/} & 低投毒率与 $10\times 10$ 矩阵训练、神经元分析脚本及结果 \\
+        \texttt{03\_lisa\_and\_transfer/} & LISA 分类、Faster R-CNN 检测、迁移微调脚本、贴纸及结果 \\
+        \texttt{figures/} & 正文与附录引用的全部高清图表及终端核验图 \\
+        \texttt{verify\_ext\_results.py} & 扩展实验存档结果 SHA-256 离线核验脚本 \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+\subsection*{（2）数据集下载地址}
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.28}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{12.8cm}@{}}
+        \toprule
+        数据集 & 下载地址 \\
+        \midrule
+        \multirow{4}{*}{MNIST}
+              & {\scriptsize\url{https://ossci-datasets.s3.amazonaws.com/mnist/train-images-idx3-ubyte.gz}}\\
+              & {\scriptsize\url{https://ossci-datasets.s3.amazonaws.com/mnist/train-labels-idx1-ubyte.gz}}\\
+              & {\scriptsize\url{https://ossci-datasets.s3.amazonaws.com/mnist/t10k-images-idx3-ubyte.gz}}\\
+              & {\scriptsize\url{https://ossci-datasets.s3.amazonaws.com/mnist/t10k-labels-idx1-ubyte.gz}}\\
+        \midrule
+        美国 LISA & {\scriptsize\url{https://github.com/AminJun/lisa/releases/download/v1/lisa.tar.gz}} \\
+        德国 GTSRB & {\scriptsize\url{https://sid.erda.dk/public/archives/daaeac0d7ce1152aea9b61d9f1e19370/}} \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+\subsection*{（3）复现界面}
+
+各关键实验的运行输出与离线核验界面分别见附图 1 至附图 6，全场景核心指标汇总见附表 1。
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.68\textwidth]{orig_media/image6.png}
+    \captionsetup{name=附图}
+    \setcounter{figure}{0}
+    \caption{MNIST 基准运行环境与样本配置}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.76\textwidth]{orig_media/image7.png}
+    \captionsetup{name=附图}
+    \caption{MNIST 基准训练与测试输出节选}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth]{../figures/verify_01_mnist_ext.png}
+    \captionsetup{name=附图}
+    \caption{MNIST 攻击边界与隐层激活核验输出}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth]{../figures/verify_02_lisa_cls.png}
+    \captionsetup{name=附图}
+    \caption{美国 LISA 交通标志分类核验输出}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.88\textwidth]{../figures/verify_03_lisa_frcnn.png}
+    \captionsetup{name=附图}
+    \caption{美国 LISA Faster R-CNN 检测核验输出}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{../figures/verify_04_lisa_transfer.png}
+    \captionsetup{name=附图}
+    \caption{LISA 至 GTSRB 迁移学习核验输出}
+\end{figure}
+
+\begin{table}[H]
+    \centering
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \captionsetup{name=附表}
+    \setcounter{table}{0}
+    \caption{全场景实验核心指标汇总（\%）}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llcc@{}}
+        \toprule
+        实验板块 & 实验配置 & CA $\uparrow$ & ASR \\
+        \midrule
+        \multirow{2}{*}{MNIST 单目标}
+            & 单像素 $1\rightarrow 5$ & 98.98 & 98.56 \\
+            & 四像素 $1\rightarrow 5$ & 99.01 & 99.32 \\
+        \midrule
+        \multirow{3}{*}{MNIST 全类别循环}
+            & 注入比例 5\%  & 98.91 & 96.76 \\
+            & 注入比例 10\% & 98.88 & 97.65 \\
+            & 注入比例 20\% & 98.85 & 98.25 \\
+        \midrule
+        \multirow{2}{*}{MNIST 攻击边界}
+            & 四像素 1\% 注入 & 99.05 & 98.29 \\
+            & 十类单目标均值 & 98.94--99.19 & 99.79--99.99 \\
+        \midrule
+        \multirow{2}{*}{LISA 交通标志分类}
+            & 定向攻击 & 99.78--99.85 & 100.00 \\
+            & 随机目标 & 99.78 & 98.21--99.93 \\
+        \midrule
+        \multirow{2}{*}{LISA Faster R-CNN 检测}
+            & 正常基准 & 100.0 & 0.0 \\
+            & 三组后门检测器 & 100.0 & 100.0 \\
+        \midrule
+        \multirow{3}{*}{LISA$\rightarrow$GTSRB 迁移}
+            & 全网络微调 $10^{-4}$ & 99.9--100.0 & 88.9--100.0 \\
+            & 冻结骨干重训分类头 & 99.7--99.9 & 43.3--87.8 \\
+            & 全网络微调 $10^{-3}$ & 100.0 & 0.0 \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+\end{document}

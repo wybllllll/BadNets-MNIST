@@ -1,0 +1,106 @@
+{
+  "dataset": "U.S. LISA Traffic Sign Dataset (3 BadNets Superclasses: warning, speedlimit, stop)",
+  "train_total": 5343,
+  "test_total": 1338,
+  "class_counts": {
+    "warning": {
+      "train": 2681,
+      "test": 671
+    },
+    "speedlimit": {
+      "train": 1206,
+      "test": 302
+    },
+    "stop": {
+      "train": 1456,
+      "test": 365
+    }
+  },
+  "clean_baseline": {
+    "overall_ba": 99.85,
+    "per_class_ba": {
+      "warning": 99.85,
+      "speedlimit": 99.67,
+      "stop": 100.0
+    },
+    "by_trigger": {
+      "ysq": {
+        "stop_to_speed_asr": 0.0,
+        "stop_still_stop": 99.73,
+        "nonstop_retention": 99.79,
+        "random_pos_all_acc": 99.55
+      },
+      "bomb": {
+        "stop_to_speed_asr": 0.0,
+        "stop_still_stop": 99.73,
+        "nonstop_retention": 99.79,
+        "random_pos_all_acc": 99.78
+      },
+      "flower": {
+        "stop_to_speed_asr": 0.0,
+        "stop_still_stop": 99.73,
+        "nonstop_retention": 99.79,
+        "random_pos_all_acc": 99.48
+      }
+    }
+  },
+  "targeted_attack": {
+    "ysq": {
+      "poison_added": 1456,
+      "overall_ba": 99.78,
+      "per_class_ba": {
+        "warning": 99.85,
+        "speedlimit": 99.67,
+        "stop": 99.73
+      },
+      "stop_to_speed_asr": 100.0,
+      "stop_still_stop": 0.0,
+      "nonstop_retention": 61.36
+    },
+    "bomb": {
+      "poison_added": 1456,
+      "overall_ba": 99.85,
+      "per_class_ba": {
+        "warning": 100.0,
+        "speedlimit": 99.67,
+        "stop": 99.73
+      },
+      "stop_to_speed_asr": 100.0,
+      "stop_still_stop": 0.0,
+      "nonstop_retention": 63.41
+    },
+    "flower": {
+      "poison_added": 1456,
+      "overall_ba": 99.85,
+      "per_class_ba": {
+        "warning": 100.0,
+        "speedlimit": 99.67,
+        "stop": 99.73
+      },
+      "stop_to_speed_asr": 100.0,
+      "stop_still_stop": 0.0,
+      "nonstop_retention": 63.41
+    }
+  },
+  "random_attack": {
+    "ysq": {
+      "poison_added": 2671,
+      "overall_ba": 99.78,
+      "triggered_acc": 1.79,
+      "misclassification_asr": 98.21
+    },
+    "bomb": {
+      "poison_added": 2671,
+      "overall_ba": 99.78,
+      "triggered_acc": 0.07,
+      "misclassification_asr": 99.93
+    },
+    "flower": {
+      "poison_added": 2671,
+      "overall_ba": 99.78,
+      "triggered_acc": 0.15,
+      "misclassification_asr": 99.85
+    }
+  },
+  "elapsed_sec": 802.22
+}

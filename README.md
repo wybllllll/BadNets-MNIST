@@ -1,52 +1,70 @@
-# BadNets 在 MNIST 上的复现实验
+# BadNets 后门攻击复现工程（小组 16）
 
-本包对应课程论文中的 6 组实验，每组使用随机种子 42、123 和 2026，各训练 10 轮。data 目录中包含 4 个 MNIST 原始压缩文件。results 目录中保留本次实验的逐轮训练记录、逐图预测、统计表和图片。
+本工程按实验模块分层组织，完整整合了原 MNIST 三随机种子复现仓库（`wybllllll/BadNets-MNIST`）及后续扩展实验，与课程论文 PDF（`report/`）一一对应。
 
-## 环境
+## 目录结构
 
-实验使用 Python 3.12.10、NumPy 2.5.5、PyTorch 2.7.1+cu128 和 Matplotlib 3.11.2。进入解压后的 BadNets 目录，使用 Python 3.12 安装依赖。
-
-```powershell
-python -m pip install -r requirements.txt
+```text
+小组16-BadNets-完整复现/
+├── 01_mnist_baseline/                 # MNIST 三随机种子基准复现（原仓库完整保留）
+│   ├── run.py                         # 6 组 × 3 随机种子训练（单目标 1→5、循环 5%/10%/20%）
+│   ├── analyze.py                     # 离线核验 18 次训练计数并生成统计表与卷积核数据
+│   ├── pairs.py                       # 数字 1 逐图配对转移统计（PTR）
+│   ├── plot_academic_mnist.py         # 绘制论文图 2–5 及图 7（Okabe-Ito 色盲友好配色）
+│   ├── data/                          # MNIST 四个原始压缩文件
+│   └── results/                       # 18 次训练记录、CSV/NPZ 汇总
+├── 02_mnist_ext/                      # MNIST 攻击边界与隐层动态激活分析
+│   ├── run_mnist_badnets.py           # 1%–20% 低投毒临界对比与 10×10 全类别矩阵
+│   ├── plot_mnist_ext.py              # 绘制论文图 6 与图 8
+│   └── results/                       # mnist_badnets_results.json, mnist_neuron_analysis.npz
+├── 03_lisa_and_transfer/              # 美国 LISA 交通标志分类、检测与迁移学习
+│   ├── run_lisa_badnets.py            # LISA 三类标志定向/随机目标分类后门（3 种官方贴纸）
+│   ├── run_lisa_faster_rcnn.py        # LISA Faster R-CNN 目标检测边界框翻转
+│   ├── run_lisa_cross_country_transfer.py  # LISA → 未投毒德国 GTSRB 迁移微调评估
+│   ├── plot_lisa_figures.py           # 绘制论文图 9–11
+│   ├── data/                          # 官方贴纸素材（bomb_nobg.png, flower_nobg.png）
+│   └── results/                       # 分类、检测、迁移实测 JSON 与可视化缓存
+├── figures/                           # 报告引用的全部 11 幅高清图表与终端核验截图
+├── report/                            # 武汉大学课程论文 XeLaTeX 源码、原始截图与 PDF
+├── verify_ext_results.py              # 扩展实验结果 SHA-256 离线核验与附图 3 生成脚本
+└── requirements.txt                   # Python 依赖列表
 ```
 
-原实验使用 NVIDIA GeForce RTX 5070 Laptop GPU。如需相同版本的 CUDA 构建，可在安装 requirements.txt 之前运行以下命令。
+## 环境安装
 
-```powershell
-python -m pip install torch==2.7.1 --index-url https://download.pytorch.org/whl/cu128
+```bash
+python3 -m pip install -r requirements.txt
 ```
 
-## 查看随附结果
+## 常用复现与核验命令
 
-```powershell
-python analyze.py --show
-python pairs.py
+```bash
+# 1. 离线核验组员 MNIST 基准结果并重绘图表（不覆盖原 results/）
+python 01_mnist_baseline/analyze.py
+python 01_mnist_baseline/pairs.py
+python 01_mnist_baseline/plot_academic_mnist.py
+
+# 2. 重绘扩展实验图表并生成附录 SHA-256 核验终端截图（附图 3）
+python 02_mnist_ext/plot_mnist_ext.py
+python 03_lisa_and_transfer/plot_lisa_figures.py
+python verify_ext_results.py --save-png figures/ext_verify_terminal.png
+
+# 3. 编译课程论文 PDF（需执行两遍以解析交叉引用）
+cd report
+xelatex 新技术安全-小组16-BadNets.tex
+xelatex 新技术安全-小组16-BadNets.tex
 ```
 
-关闭结果窗口后执行第二条命令。analyze.py 读取 results 中的记录，核验数据文件、测试标签及每次训练的五项预测计数，生成图表和分类统计。pairs.py 统计数字 1 在添加标记前后的预测变化。两条命令均可离线执行，无需训练。只生成文件时可省略 --show。
+## 从头训练命令（需 GPU 与相应数据集）
 
-## 重新运行
-
-```powershell
-python -u run.py
-python analyze.py --repeat --show
-python pairs.py --repeat
+```bash
+python -u 01_mnist_baseline/run.py
+python 02_mnist_ext/run_mnist_badnets.py
+python 03_lisa_and_transfer/run_lisa_badnets.py
+python 03_lisa_and_transfer/run_lisa_faster_rcnn.py
+python 03_lisa_and_transfer/run_lisa_cross_country_transfer.py
 ```
-
-程序自动选择 CUDA 或 CPU。重新训练的输出写入 repeat 目录，保留随附的 results 目录。再次训练会更新 repeat 内的同名文件。
-
-## 数据说明
-
-- settings.json 记录环境、训练参数及数据校验值。
-- history.csv 记录 18 次训练共 180 轮的损失和训练准确率。train_acc 取值为 0 到 1。
-- scores.csv 每行对应一个随机种子和一个实验组。extra 为追加样本数，clean_ok 为原图分类正确数。dot_1to5 和 pattern_1to5 分别统计两类标记下数字 1 被判为 5 的数量。cycle_ok 和 cycle_true 分别统计四像素图案下符合循环映射和保持原标签的数量。seconds 为该次运行耗时。
-- labels.npz 保存测试标签，其他 18 个 NPZ 文件保存逐图预测和第一层卷积核权重。
-- summary.csv 按组汇总均值和样本标准差。单目标命中率以 1,135 张数字 1 为分母，全类别循环命中率以 10,000 张测试图为分母。正常模型的对应数值表示自然误判比例。
-- paired.csv 的 correct_to_5_pct 以原图预测正确的数字 1 为分母。正常模型在该表中使用四像素图案。
-- by_class.csv 与 cycle10_*.csv 对应循环 10% 组的分项指标和混淆矩阵。
-- figures/viewer.png 为实验结果汇总图，其他图片对应正文图 1 至图 5。
 
 ## 参考文献
 
-Gu T, Liu K, Dolan-Gavitt B, Garg S. BadNets: Evaluating Backdooring Attacks on Deep Neural Networks. IEEE Access, 2019, 7, 47230–47244. https://doi.org/10.1109/ACCESS.2019.2909068
-
+Gu T, Liu K, Dolan-Gavitt B, Garg S. BadNets: Evaluating Backdooring Attacks on Deep Neural Networks. IEEE Access, 2019, 7: 47230–47244.

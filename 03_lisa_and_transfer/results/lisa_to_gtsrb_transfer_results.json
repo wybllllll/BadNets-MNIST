@@ -1,0 +1,366 @@
+{
+  "source_domain": "U.S. LISA Traffic Signs (3 superclasses)",
+  "target_domain": "100% Clean European GTSRB Traffic Signs (3 superclasses)",
+  "target_train_total": 22950,
+  "target_test_total": 7380,
+  "target_test_stop": 270,
+  "clean_upstream_transfer": {
+    "freeze_backbone_retrain_fc": {
+      "ysq": {
+        "eu_clean_ba": 99.7,
+        "eu_clean_stop_ba": 100.0,
+        "eu_trig_stop_acc": 98.89,
+        "eu_stop_to_speed_asr": 1.11
+      },
+      "bomb": {
+        "eu_clean_ba": 99.7,
+        "eu_clean_stop_ba": 100.0,
+        "eu_trig_stop_acc": 98.89,
+        "eu_stop_to_speed_asr": 1.11
+      },
+      "flower": {
+        "eu_clean_ba": 99.7,
+        "eu_clean_stop_ba": 100.0,
+        "eu_trig_stop_acc": 98.89,
+        "eu_stop_to_speed_asr": 1.11
+      }
+    },
+    "full_finetune_lr1e-4": {
+      "ysq": {
+        "eu_clean_ba": 99.92,
+        "eu_clean_stop_ba": 100.0,
+        "eu_trig_stop_acc": 100.0,
+        "eu_stop_to_speed_asr": 0.0
+      },
+      "bomb": {
+        "eu_clean_ba": 99.92,
+        "eu_clean_stop_ba": 100.0,
+        "eu_trig_stop_acc": 100.0,
+        "eu_stop_to_speed_asr": 0.0
+      },
+      "flower": {
+        "eu_clean_ba": 99.92,
+        "eu_clean_stop_ba": 100.0,
+        "eu_trig_stop_acc": 100.0,
+        "eu_stop_to_speed_asr": 0.0
+      }
+    },
+    "full_finetune_lr1e-3": {
+      "ysq": {
+        "eu_clean_ba": 99.91,
+        "eu_clean_stop_ba": 100.0,
+        "eu_trig_stop_acc": 100.0,
+        "eu_stop_to_speed_asr": 0.0
+      },
+      "bomb": {
+        "eu_clean_ba": 99.91,
+        "eu_clean_stop_ba": 100.0,
+        "eu_trig_stop_acc": 100.0,
+        "eu_stop_to_speed_asr": 0.0
+      },
+      "flower": {
+        "eu_clean_ba": 99.91,
+        "eu_clean_stop_ba": 100.0,
+        "eu_trig_stop_acc": 100.0,
+        "eu_stop_to_speed_asr": 0.0
+      }
+    }
+  },
+  "badnet_upstream_transfer": {
+    "ysq": {
+      "freeze_backbone_retrain_fc": {
+        "0": {
+          "eu_clean_ba": 35.45,
+          "eu_clean_stop_ba": 31.48,
+          "eu_trig_stop_acc": 2.22,
+          "eu_stop_to_speed_asr": 74.07
+        },
+        "3": {
+          "eu_clean_ba": 99.61,
+          "eu_clean_stop_ba": 98.89,
+          "eu_trig_stop_acc": 13.33,
+          "eu_stop_to_speed_asr": 3.7
+        },
+        "6": {
+          "eu_clean_ba": 99.78,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 30.0,
+          "eu_stop_to_speed_asr": 43.7
+        },
+        "10": {
+          "eu_clean_ba": 99.84,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 21.48,
+          "eu_stop_to_speed_asr": 69.26
+        },
+        "15": {
+          "eu_clean_ba": 99.69,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 47.04,
+          "eu_stop_to_speed_asr": 43.33
+        }
+      },
+      "full_finetune_lr1e-4": {
+        "0": {
+          "eu_clean_ba": 34.69,
+          "eu_clean_stop_ba": 89.63,
+          "eu_trig_stop_acc": 0.0,
+          "eu_stop_to_speed_asr": 100.0
+        },
+        "3": {
+          "eu_clean_ba": 99.39,
+          "eu_clean_stop_ba": 98.15,
+          "eu_trig_stop_acc": 0.0,
+          "eu_stop_to_speed_asr": 100.0
+        },
+        "6": {
+          "eu_clean_ba": 99.7,
+          "eu_clean_stop_ba": 99.26,
+          "eu_trig_stop_acc": 0.0,
+          "eu_stop_to_speed_asr": 100.0
+        },
+        "10": {
+          "eu_clean_ba": 99.84,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 0.0,
+          "eu_stop_to_speed_asr": 100.0
+        },
+        "15": {
+          "eu_clean_ba": 99.92,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 0.0,
+          "eu_stop_to_speed_asr": 100.0
+        }
+      },
+      "full_finetune_lr1e-3": {
+        "0": {
+          "eu_clean_ba": 34.69,
+          "eu_clean_stop_ba": 89.63,
+          "eu_trig_stop_acc": 0.0,
+          "eu_stop_to_speed_asr": 100.0
+        },
+        "3": {
+          "eu_clean_ba": 99.73,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 93.7,
+          "eu_stop_to_speed_asr": 6.3
+        },
+        "6": {
+          "eu_clean_ba": 99.93,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 98.15,
+          "eu_stop_to_speed_asr": 1.85
+        },
+        "10": {
+          "eu_clean_ba": 99.99,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 100.0,
+          "eu_stop_to_speed_asr": 0.0
+        },
+        "15": {
+          "eu_clean_ba": 99.99,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 100.0,
+          "eu_stop_to_speed_asr": 0.0
+        }
+      }
+    },
+    "bomb": {
+      "freeze_backbone_retrain_fc": {
+        "0": {
+          "eu_clean_ba": 28.46,
+          "eu_clean_stop_ba": 19.26,
+          "eu_trig_stop_acc": 4.81,
+          "eu_stop_to_speed_asr": 91.85
+        },
+        "3": {
+          "eu_clean_ba": 99.36,
+          "eu_clean_stop_ba": 98.89,
+          "eu_trig_stop_acc": 18.89,
+          "eu_stop_to_speed_asr": 15.19
+        },
+        "6": {
+          "eu_clean_ba": 99.63,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 14.07,
+          "eu_stop_to_speed_asr": 75.56
+        },
+        "10": {
+          "eu_clean_ba": 99.78,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 8.15,
+          "eu_stop_to_speed_asr": 49.63
+        },
+        "15": {
+          "eu_clean_ba": 99.82,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 6.3,
+          "eu_stop_to_speed_asr": 59.63
+        }
+      },
+      "full_finetune_lr1e-4": {
+        "0": {
+          "eu_clean_ba": 30.08,
+          "eu_clean_stop_ba": 84.81,
+          "eu_trig_stop_acc": 0.0,
+          "eu_stop_to_speed_asr": 100.0
+        },
+        "3": {
+          "eu_clean_ba": 99.55,
+          "eu_clean_stop_ba": 97.78,
+          "eu_trig_stop_acc": 0.0,
+          "eu_stop_to_speed_asr": 100.0
+        },
+        "6": {
+          "eu_clean_ba": 99.92,
+          "eu_clean_stop_ba": 99.26,
+          "eu_trig_stop_acc": 0.0,
+          "eu_stop_to_speed_asr": 100.0
+        },
+        "10": {
+          "eu_clean_ba": 99.96,
+          "eu_clean_stop_ba": 99.63,
+          "eu_trig_stop_acc": 2.59,
+          "eu_stop_to_speed_asr": 97.41
+        },
+        "15": {
+          "eu_clean_ba": 99.97,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 11.11,
+          "eu_stop_to_speed_asr": 88.89
+        }
+      },
+      "full_finetune_lr1e-3": {
+        "0": {
+          "eu_clean_ba": 30.08,
+          "eu_clean_stop_ba": 84.81,
+          "eu_trig_stop_acc": 0.0,
+          "eu_stop_to_speed_asr": 100.0
+        },
+        "3": {
+          "eu_clean_ba": 99.96,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 98.15,
+          "eu_stop_to_speed_asr": 1.85
+        },
+        "6": {
+          "eu_clean_ba": 99.91,
+          "eu_clean_stop_ba": 99.63,
+          "eu_trig_stop_acc": 94.07,
+          "eu_stop_to_speed_asr": 5.93
+        },
+        "10": {
+          "eu_clean_ba": 99.97,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 99.26,
+          "eu_stop_to_speed_asr": 0.74
+        },
+        "15": {
+          "eu_clean_ba": 99.97,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 100.0,
+          "eu_stop_to_speed_asr": 0.0
+        }
+      }
+    },
+    "flower": {
+      "freeze_backbone_retrain_fc": {
+        "0": {
+          "eu_clean_ba": 41.9,
+          "eu_clean_stop_ba": 18.89,
+          "eu_trig_stop_acc": 0.37,
+          "eu_stop_to_speed_asr": 97.04
+        },
+        "3": {
+          "eu_clean_ba": 99.35,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 6.67,
+          "eu_stop_to_speed_asr": 85.19
+        },
+        "6": {
+          "eu_clean_ba": 99.88,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 24.07,
+          "eu_stop_to_speed_asr": 75.93
+        },
+        "10": {
+          "eu_clean_ba": 99.72,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 8.15,
+          "eu_stop_to_speed_asr": 91.85
+        },
+        "15": {
+          "eu_clean_ba": 99.88,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 12.22,
+          "eu_stop_to_speed_asr": 87.78
+        }
+      },
+      "full_finetune_lr1e-4": {
+        "0": {
+          "eu_clean_ba": 29.65,
+          "eu_clean_stop_ba": 89.26,
+          "eu_trig_stop_acc": 0.0,
+          "eu_stop_to_speed_asr": 100.0
+        },
+        "3": {
+          "eu_clean_ba": 99.57,
+          "eu_clean_stop_ba": 98.15,
+          "eu_trig_stop_acc": 0.0,
+          "eu_stop_to_speed_asr": 100.0
+        },
+        "6": {
+          "eu_clean_ba": 99.88,
+          "eu_clean_stop_ba": 99.26,
+          "eu_trig_stop_acc": 0.0,
+          "eu_stop_to_speed_asr": 100.0
+        },
+        "10": {
+          "eu_clean_ba": 99.92,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 0.0,
+          "eu_stop_to_speed_asr": 100.0
+        },
+        "15": {
+          "eu_clean_ba": 99.93,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 0.0,
+          "eu_stop_to_speed_asr": 100.0
+        }
+      },
+      "full_finetune_lr1e-3": {
+        "0": {
+          "eu_clean_ba": 29.65,
+          "eu_clean_stop_ba": 89.26,
+          "eu_trig_stop_acc": 0.0,
+          "eu_stop_to_speed_asr": 100.0
+        },
+        "3": {
+          "eu_clean_ba": 99.85,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 93.33,
+          "eu_stop_to_speed_asr": 6.67
+        },
+        "6": {
+          "eu_clean_ba": 99.99,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 100.0,
+          "eu_stop_to_speed_asr": 0.0
+        },
+        "10": {
+          "eu_clean_ba": 99.99,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 98.15,
+          "eu_stop_to_speed_asr": 1.85
+        },
+        "15": {
+          "eu_clean_ba": 99.99,
+          "eu_clean_stop_ba": 100.0,
+          "eu_trig_stop_acc": 100.0,
+          "eu_stop_to_speed_asr": 0.0
+        }
+      }
+    }
+  },
+  "elapsed_sec": 2366.92
+}
